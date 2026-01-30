@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Blood</title>
+  <style>
+    :root{
+      --bg:#ffffff;
+      --fg:#0f0f10;
+      --muted:#7b7b85;
+      --line:#ececf1;
+      --chip:#f6f6f9;
+      --mark:#121216;     /* 标记加深色 */
+      --markText:#ffffff; /* 标记文字色 */
+      --focus:#2b2b32;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--fg);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      letter-spacing: .2px;
+    }
+    .wrap{
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+    }
+    header{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:18px;
+    }
+    .brand{
+      display:flex;
+      align-items:baseline;
+      gap:10px;
+    }
+    h1{
+      margin:0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing:.6px;
+    }
+    .hint{
+      color:var(--muted);
+      font-size: 12px;
+    }
+    .panel{
+      border:1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom: 10px;
+    }
+    .nav{
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    button{
+      appearance:none;
+      border:1px solid var(--line);
+      background:#fff;
+      color:var(--fg);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 13px;
+      cursor:pointer;
+      transition: transform .05s ease, border-color .15s ease;
+    }
+    button:active{transform: translateY(1px);}
+    button:hover{border-color:#d7d7de;}
+    .month{
+      font-weight: 700;
+      letter-spacing:.4px;
+    }
+    .actions{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    .pill{
+      border:1px solid var(--line);
+      background:var(--chip);
+      color:var(--fg);
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 12px;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      white-space:nowrap;
+    }
+    .pill span{color:var(--muted)}
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap:8px;
+    }
+    .dow{
+      color:var(--muted);
+      font-size:12px;
+      padding: 6px 2px 8px;
+      text-align:center;
+      user-select:none;
+    }
+    .day{
+      border:1px solid var(--line);
+      border-radius: 14px;
+      min-height: 74px;
+      padding: 10px 10px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:8px;
+      cursor:pointer;
+      background:#fff;
+      transition: background .12s ease, border-color .12s ease, transform .05s ease;
+      user-select:none;
+      position:relative;
+      outline:none;
+    }
+    .day:hover{border-color:#d7d7de;}
+    .day:active{transform: translateY(1px);}
+    .day[aria-disabled="true"]{
+      opacity:.35;
+      cursor:default;
+    }
+    .day[aria-disabled="true"]:active{transform:none;}
+    .num{
+      font-weight: 650;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .tag{
+      font-size: 11px;
+      color: var(--muted);
+      border:1px solid var(--line);
+      padding: 4px 8px;
+      border-radius: 999px;
+      background:#fff;
+    }
+    .marked{
+      background: var(--mark);
+      border-color: var(--mark);
+      color: var(--markText);
+    }
+    .marked .tag{
+      background: transparent;
+      color: rgba(255,255,255,.82);
+      border-color: rgba(255,255,255,.22);
+    }
+    .today{
+      box-shadow: 0 0 0 2px rgba(18,18,22,.08) inset;
+    }
+
+    .footer{
+      margin-top: 12px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .linklike{
+      border:none;
+      padding:0;
+      background:transparent;
+      color:var(--fg);
+      text-decoration:underline;
+      cursor:pointer;
+      font-size:12px;
+    }
+
+    /* 小弹窗（可选：快速填充 start+天数） */
+    dialog{
+      border:1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      max-width: 420px;
+      width: calc(100% - 24px);
+    }
+    dialog::backdrop{background: rgba(15,15,16,.35);}
+    .modal-title{font-weight:700; margin:0 0 10px; font-size:14px;}
+    .form{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      align-items:end;
+    }
+    label{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      font-size:12px;
+      color:var(--muted);
+    }
+    input{
+      border:1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 10px;
+      font-size: 13px;
+      outline:none;
+    }
+    input:focus{border-color:#cfcfda;}
+    .modal-actions{
+      margin-top: 12px;
+      display:flex;
+      justify-content:flex-end;
+      gap:8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>Blood</h1>
+        <div class="hint">点击日期标记经期（日子会加深；再次点击取消）</div>
+      </div>
+      <div class="hint" id="storageHint"></div>
+    </header>
+
+    <div class="panel">
+      <div class="topbar">
+        <div class="nav">
+          <button id="prevBtn" aria-label="上个月">←</button>
+          <div class="month" id="monthLabel"></div>
+          <button id="nextBtn" aria-label="下个月">→</button>
+        </div>
+        <div class="actions">
+          <div class="pill"><span>本月已标记</span><b id="monthCount">0</b><span>天</span></div>
+          <div class="pill"><span>最近一次范围</span><b id="latestRange">—</b></div>
+          <button id="todayBtn">回到今天</button>
+          <button id="quickBtn">快速填充</button>
+          <button id="clearBtn" title="清空所有标记">清空</button>
+        </div>
+      </div>
+
+      <div class="grid" id="dowRow"></div>
+      <div class="grid" id="calGrid" aria-label="日历"></div>
+
+      <div class="footer">
+        <div>数据保存在本机浏览器（localStorage）。</div>
+        <div>
+          <button class="linklike" id="exportBtn">导出 JSON</button>
+          <span> · </span>
+          <button class="linklike" id="importBtn">导入 JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="quickDialog">
+    <p class="modal-title">快速填充（可选）</p>
+    <div class="hint" style="margin:-6px 0 10px;">你也可以继续用“点击日期”手动标记。</div>
+    <form method="dialog" id="quickForm">
+      <div class="form">
+        <label>
+          开始日期
+          <input type="date" id="startDate" required />
+        </label>
+        <label>
+          持续天数
+          <input type="number" id="daysLen" min="1" max="14" value="5" required />
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button value="cancel">取消</button>
+        <button id="applyQuick" value="ok">应用</button>
+      </div>
+    </form>
+  </dialog>
+
+<script>
+(() => {
+  // ====== utils ======
+  const pad = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const parseYMD = (s) => {
+    const [y,m,dd] = s.split("-").map(Number);
+    return new Date(y, m-1, dd);
+  };
+  const sameDay = (a,b) => a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+  const fmtRange = (a,b) => {
+    if (!a || !b) return "—";
+    const A = parseYMD(a), B = parseYMD(b);
+    const sameMonth = A.getFullYear()===B.getFullYear() && A.getMonth()===B.getMonth();
+    const mmA = pad(A.getMonth()+1), mmB = pad(B.getMonth()+1);
+    const ddA = pad(A.getDate()), ddB = pad(B.getDate());
+    return sameMonth ? `${mmA}.${ddA}–${ddB}` : `${mmA}.${ddA}–${mmB}.${ddB}`;
+  };
+
+  // ====== storage ======
+  const KEY = "blood.markedDays.v1";
+  /** @type {Set<string>} */
+  let marked = new Set();
+
+  const load = () => {
+    try{
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) marked = new Set(arr.filter(Boolean));
+    }catch(e){}
+  };
+  const save = () => {
+    try{
+      localStorage.setItem(KEY, JSON.stringify([...marked].sort()));
+    }catch(e){}
+  };
+
+  // ====== state ======
+  const today = new Date();
+  let view = new Date(today.getFullYear(), today.getMonth(), 1);
+
+  // ====== dom ======
+  const monthLabel = document.getElementById("monthLabel");
+  const calGrid = document.getElementById("calGrid");
+  const dowRow = document.getElementById("dowRow");
+  const monthCount = document.getElementById("monthCount");
+  const latestRange = document.getElementById("latestRange");
+  const storageHint = document.getElementById("storageHint");
+
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const todayBtn = document.getElementById("todayBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const quickBtn = document.getElementById("quickBtn");
+  const exportBtn = document.getElementById("exportBtn");
+  const importBtn = document.getElementById("importBtn");
+
+  const quickDialog = document.getElementById("quickDialog");
+  const quickForm = document.getElementById("quickForm");
+  const startDate = document.getElementById("startDate");
+  const daysLen = document.getElementById("daysLen");
+  const applyQuick = document.getElementById("applyQuick");
+
+  // ====== render ======
+  const renderDOW = () => {
+    dowRow.innerHTML = "";
+    const dows = ["一","二","三","四","五","六","日"];
+    dows.forEach(t => {
+      const el = document.createElement("div");
+      el.className = "dow";
+      el.textContent = t;
+      dowRow.appendChild(el);
+    });
+  };
+
+  const monthTitle = (d) => {
+    const y = d.getFullYear();
+    const m = d.getMonth()+1;
+    return `${y} / ${pad(m)}`;
+  };
+
+  const getMonthDays = (y,m) => new Date(y, m+1, 0).getDate(); // m: 0-11
+  const mondayIndex = (date) => {
+    // JS: 0 Sun..6 Sat -> convert to Mon=0..Sun=6
+    const js = date.getDay();
+    return (js + 6) % 7;
+  };
+
+  const computeLatestRange = () => {
+    // 根据已标记日期，找“最近的连续段”（按日期排序后，从最后往前合并连续）
+    const arr = [...marked].sort(); // ymd lexicographic works
+    if (arr.length === 0) return null;
+
+    // 从末尾开始找连续段
+    let end = arr[arr.length-1];
+    let start = end;
+    for (let i = arr.length-2; i>=0; i--){
+      const cur = parseYMD(arr[i]);
+      const nxt = parseYMD(start);
+      const diff = (nxt - cur) / (24*3600*1000);
+      if (diff === 1){
+        start = arr[i];
+      }else{
+        break;
+      }
+    }
+    return {start, end};
+  };
+
+  const updateStats = () => {
+    const y = view.getFullYear();
+    const m = view.getMonth();
+    let count = 0;
+    for (const s of marked){
+      const d = parseYMD(s);
+      if (d.getFullYear()===y && d.getMonth()===m) count++;
+    }
+    monthCount.textContent = String(count);
+
+    const r = computeLatestRange();
+    latestRange.textContent = r ? fmtRange(r.start, r.end) : "—";
+  };
+
+  const render = () => {
+    monthLabel.textContent = monthTitle(view);
+    calGrid.innerHTML = "";
+
+    const y = view.getFullYear();
+    const m = view.getMonth();
+    const first = new Date(y, m, 1);
+    const offset = mondayIndex(first);
+    const days = getMonthDays(y,m);
+
+    // 6 rows * 7 = 42 格
+    const total = 42;
+    for (let i=0; i<total; i++){
+      const cellDay = i - offset + 1;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "day";
+
+      if (cellDay < 1 || cellDay > days){
+        btn.setAttribute("aria-disabled","true");
+        btn.tabIndex = -1;
+        btn.style.visibility = "hidden"; // 保持网格整齐但不显示
+        calGrid.appendChild(btn);
+        continue;
+      }
+
+      const d = new Date(y, m, cellDay);
+      const key = ymd(d);
+
+      const num = document.createElement("div");
+      num.className = "num";
+      num.textContent = String(cellDay);
+
+      const tag = document.createElement("div");
+      tag.className = "tag";
+      tag.textContent = "●";
+
+      btn.appendChild(num);
+      btn.appendChild(tag);
+
+      if (sameDay(d, today)) btn.classList.add("today");
+      if (marked.has(key)) btn.classList.add("marked");
+
+      btn.addEventListener("click", () => {
+        if (marked.has(key)) marked.delete(key);
+        else marked.add(key);
+        save();
+        render(); // 重新渲染保持极简（逻辑更直）
+      });
+
+      calGrid.appendChild(btn);
+    }
+
+    updateStats();
+  };
+
+  // ====== actions ======
+  prevBtn.addEventListener("click", () => {
+    view = new Date(view.getFullYear(), view.getMonth()-1, 1);
+    render();
+  });
+  nextBtn.addEventListener("click", () => {
+    view = new Date(view.getFullYear(), view.getMonth()+1, 1);
+    render();
+  });
+  todayBtn.addEventListener("click", () => {
+    view = new Date(today.getFullYear(), today.getMonth(), 1);
+    render();
+  });
+
+  clearBtn.addEventListener("click", () => {
+    const ok = confirm("确定清空所有标记吗？（不可撤销）");
+    if (!ok) return;
+    marked.clear();
+    save();
+    render();
+  });
+
+  // 导出/导入
+  exportBtn.addEventListener("click", async () => {
+    const payload = JSON.stringify({ marked: [...marked].sort() }, null, 2);
+    try{
+      await navigator.clipboard.writeText(payload);
+      alert("已复制到剪贴板（JSON）。");
+    }catch(e){
+      // fallback: 直接弹出
+      prompt("复制下面的 JSON：", payload);
+    }
+  });
+
+  importBtn.addEventListener("click", () => {
+    const raw = prompt("粘贴 JSON（格式：{ \"marked\": [\"YYYY-MM-DD\", ...] } ）");
+    if (!raw) return;
+    try{
+      const obj = JSON.parse(raw);
+      if (!obj || !Array.isArray(obj.marked)) throw new Error("bad");
+      marked = new Set(obj.marked.filter(Boolean));
+      save();
+      render();
+      alert("导入成功。");
+    }catch(e){
+      alert("导入失败：JSON 格式不正确。");
+    }
+  });
+
+  // 快速填充（可选）
+  quickBtn.addEventListener("click", () => {
+    // 默认给今天
+    startDate.value = ymd(today);
+    daysLen.value = 5;
+    quickDialog.showModal();
+  });
+
+  applyQuick.addEventListener("click", (e) => {
+    // form method=dialog 会自动关闭，这里提前写入
+    const s = startDate.value;
+    const len = Number(daysLen.value || 0);
+    if (!s || !len || len < 1) return;
+
+    const base = parseYMD(s);
+    for (let i=0; i<len; i++){
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate()+i);
+      marked.add(ymd(d));
+    }
+    save();
+    // 视图跳到开始日期所在月
+    view = new Date(base.getFullYear(), base.getMonth(), 1);
+    render();
+  });
+
+  // ====== boot ======
+  load();
+  renderDOW();
+  render();
+
+  // localStorage 可用性提示
+  try{
+    localStorage.setItem("__blood_test__", "1");
+    localStorage.removeItem("__blood_test__");
+    storageHint.textContent = "";
+  }catch(e){
+    storageHint.textContent = "提示：当前浏览器可能禁用本地存储，数据可能无法保存。";
+  }
+})();
+</script>
+</body>
+</html>
